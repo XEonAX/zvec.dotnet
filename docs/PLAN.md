@@ -143,6 +143,7 @@ ClangSharpPInvokeGenerator \
     generate-file-scoped-namespaces \
     generate-helper-types \
     generate-macro-bindings \
+    generate-library-import \
     compatible-codegen \
     unix-types \
   --define ZVEC_USE_SHARED \
@@ -164,16 +165,16 @@ From the 3,200+ line `c_api.h`, ClangSharp will produce:
 | `typedef struct ZVecCollection ZVecCollection;` | `public partial struct ZVecCollection { }` (opaque) |
 | `typedef struct { const char *data; size_t length; } ZVecStringView;` | `public partial struct ZVecStringView { public byte* data; public nuint length; }` |
 | `typedef union { bool bool_value; ... } ZVecFieldValue;` | `[StructLayout(LayoutKind.Explicit)] public partial struct ZVecFieldValue { ... }` |
-| `ZVEC_EXPORT ZVecErrorCode ZVEC_CALL zvec_collection_create_and_open(...)` | `[DllImport("zvec")] public static extern ZVecErrorCode zvec_collection_create_and_open(...)` |
+| `ZVEC_EXPORT ZVecErrorCode ZVEC_CALL zvec_collection_create_and_open(...)` | `[LibraryImport("zvec")] public static partial ZVecErrorCode zvec_collection_create_and_open(...)` |
 
 ### 3.4 Post-Generation Manual Fixes
 
 ClangSharp output will need minor adjustments:
 
-1. **Native library name resolution**: the `DllImport` library name needs to match the runtime's naming convention (`zvec` → resolves to `zvec.dll`, `libzvec.so`, `libzvec.dylib`)
-2. **`bool` marshalling**: Ensure `[MarshalAs(UnmanagedType.U1)]` for C `bool` params
-3. **String marshalling**: `const char*` return values that are library-owned should use `IntPtr` + manual `Marshal.PtrToStringUTF8()`, not auto-marshalled `string`
-4. **Callback/delegate signatures**: if any are added in the future
+1. **Native library name resolution**: the `LibraryImport` library name needs to match the runtime's naming convention (`zvec` → resolves to `zvec.dll`, `libzvec.so`, `libzvec.dylib`)
+2. **`bool` marshalling**: `LibraryImport` source generator handles `[MarshalAs(UnmanagedType.U1)]` automatically for C `bool` params, but verify the generated output
+3. **String marshalling**: `const char*` return values that are library-owned should use `IntPtr` + manual `Marshal.PtrToStringUTF8()`, not auto-marshalled `string`. Use `[MarshalUsing(typeof(Utf8StringMarshaller))]` only for caller-owned strings
+4. **Callback/delegate signatures**: if any are added in the future — `LibraryImport` supports `[UnmanagedCallersOnly]` delegates
 5. **Conditional platform defines**: `ZVEC_CALL` is `__cdecl` — default on .NET, no annotation needed
 
 ### 3.5 Regeneration Script
@@ -196,7 +197,7 @@ ClangSharpPInvokeGenerator \
   --methodClassName ZVecNative \
   --output "$OUTPUT" \
   --config generate-file-scoped-namespaces generate-helper-types \
-           generate-macro-bindings compatible-codegen \
+           generate-macro-bindings generate-library-import compatible-codegen \
   --define ZVEC_USE_SHARED \
   --traverse "$HEADER"
 
@@ -1017,11 +1018,12 @@ foreach (var result in results)
 | **ClangSharp for P/Invoke generation** | 150+ C functions — manual P/Invoke is error-prone. ClangSharp handles struct layouts, calling conventions, and type mappings automatically. Regenerate when `c_api.h` changes. |
 | **Two-layer architecture** | Matches Python SDK pattern. Raw `ZVec.Native` for advanced users; `ZVec` for idiomatic C# API. |
 | **SafeHandle over raw IntPtr** | Prevents resource leaks, handles double-free, integrates with GC finalizers. |
-| **`net8.0` minimum** | LTS release with `NativeLibrary` API, `ReadOnlySpan<T>`, file-scoped namespaces, etc. |
+| **`net8.0` minimum** | LTS release with `NativeLibrary` API, `LibraryImport` source generator, `ReadOnlySpan<T>`, file-scoped namespaces, etc. |
 | **Span<T> for vectors** | Zero-copy vector passing via pinning — critical for performance. |
 | **IDisposable on Collection** | Deterministic native resource cleanup. |
 | **Separate NuGet packages** | `ZVec.Native` (P/Invoke + native libs) and `ZVec` (high-level API) — allows versioning independently. |
 | **zvec as git submodule** | Pin to specific zvec version; build native lib in CI. |
+| **`LibraryImport` over `DllImport`** | Source-generated marshalling — AOT-compatible from day one, better performance (no marshalling stubs), compile-time validation. ClangSharp supports this via `--config generate-library-import`. |
 
 ---
 
@@ -1039,10 +1041,19 @@ No third-party runtime dependencies beyond the .NET runtime itself.
 
 ---
 
-## 15. Open Questions & Future Work
+## 15. Resolved Questions & Future Work
 
-1. **Async API**: Should `Collection.QueryAsync()` use `Task.Run` wrapping the synchronous C call, or is it unnecessary overhead for an embedded DB?
-2. **Source Generator**: Consider replacing `Document.GetField<T>` runtime type switching with a source generator for compile-time dispatch.
-3. **gRPC/REST wrapper**: A future `ZVec.Server` package could expose the collection over gRPC for remote access.
-4. **AOT compatibility**: Test with Native AOT (`PublishAot=true`) — `DllImport` must use `LibraryImport` attribute for AOT on .NET 7+.
-5. **MAUI/Xamarin**: Android native lib support (zvec already has Android build scripts).
+### Resolved (v1)
+
+| Question | Decision | Rationale |
+|---|---|---|
+| **AOT compatibility** | **Use `LibraryImport` from day one** | ClangSharp supports `--config generate-library-import`. `LibraryImport` is source-generated, AOT-safe, and available on `net8.0+`. No reason to start with legacy `DllImport`. |
+
+### Deferred (post-v1)
+
+| Question | Decision | Rationale |
+|---|---|---|
+| **Async API** | **Synchronous-only for v1** | `Task.Run` wrapping just offloads to thread pool — no real async benefit for an embedded DB. Revisit only if the C library adds callback-based async support. |
+| **Source Generator for `GetField<T>`** | **Skip for v1** | Runtime type switching is fine — the native call dominates latency. Source generator adds build complexity for marginal gain. Revisit only if profiling shows type dispatch as a bottleneck. |
+| **gRPC/REST wrapper** | **Separate project, post-v1** | Out of scope. A future `ZVec.Server` package could wrap the .NET SDK, but should not block the core wrapper. |
+| **MAUI/Xamarin (Android)** | **Phase 5 stretch goal** | zvec has `scripts/build_android.sh`. Add `android-arm64` to the native CI matrix in Phase 5, but don't block the initial release. |
