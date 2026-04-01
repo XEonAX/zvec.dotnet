@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>ZVec.Native</RootNamespace>
+    <AssemblyName>ZVec.Native</AssemblyName>
+    <Description>Low-level P/Invoke bindings for the zvec native library.</Description>
+  </PropertyGroup>
+
+  <!-- Native library packaging: include runtimes/* in output -->
+  <ItemGroup>
+    <None Include="runtimes/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

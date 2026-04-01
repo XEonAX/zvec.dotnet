@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ZVec.Extensions</RootNamespace>
+    <AssemblyName>ZVec.Extensions</AssemblyName>
+    <Description>Extension interfaces for ZVec.NET: embedding functions and rerankers.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZVec\ZVec.csproj" />
+  </ItemGroup>
+
+</Project>
