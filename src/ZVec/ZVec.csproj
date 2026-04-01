@@ -6,8 +6,24 @@
     <Nullable>enable</Nullable>
     <RootNamespace>ZVec</RootNamespace>
     <AssemblyName>ZVec</AssemblyName>
-    <Description>Idiomatic .NET wrapper for the zvec embedded vector database.</Description>
+    <Description>Idiomatic .NET wrapper for the zvec embedded vector database. Provides SafeHandle-based resource management, Span&lt;T&gt; vector APIs, schema builders, and full CRUD + DDL support.</Description>
+
+    <!-- NuGet metadata -->
+    <PackageId>ZVec</PackageId>
+    <PackageTags>vector-database;vector-search;ann;hnsw;ivf;embedding;ai;ml;dotnet</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YOUR_ORG/zvec.dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YOUR_ORG/zvec.dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: suppress missing XML doc warnings until Phase 5 documentation pass -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ZVec.Native\ZVec.Native.csproj" />

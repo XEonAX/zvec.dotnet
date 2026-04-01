@@ -3,8 +3,24 @@
   <PropertyGroup>
     <RootNamespace>ZVec.Native</RootNamespace>
     <AssemblyName>ZVec.Native</AssemblyName>
-    <Description>Low-level P/Invoke bindings for the zvec native library.</Description>
+    <Description>Low-level LibraryImport P/Invoke bindings for the zvec embedded vector database native library.</Description>
+
+    <!-- NuGet metadata -->
+    <PackageId>ZVec.Native</PackageId>
+    <PackageTags>vector-database;vector-search;ann;hnsw;ivf;embedding;ai;ml;native;pinvoke</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YOUR_ORG/zvec.dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YOUR_ORG/zvec.dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: generated code (ZVecEnums.cs, ZVecNative.cs) lacks XML docs on every member -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <!-- Native library packaging: include runtimes/* in output -->
   <ItemGroup>

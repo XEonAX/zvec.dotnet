@@ -6,8 +6,24 @@
     <Nullable>enable</Nullable>
     <RootNamespace>ZVec.Extensions</RootNamespace>
     <AssemblyName>ZVec.Extensions</AssemblyName>
-    <Description>Extension interfaces for ZVec.NET: embedding functions and rerankers.</Description>
+    <Description>Extension interfaces for ZVec.NET: IDenseEmbeddingFunction, ISparseEmbeddingFunction, and IRerankFunction for plugging in embedding models and rerankers.</Description>
+
+    <!-- NuGet metadata -->
+    <PackageId>ZVec.Extensions</PackageId>
+    <PackageTags>vector-database;embedding;reranker;ai;ml;dotnet</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YOUR_ORG/zvec.dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YOUR_ORG/zvec.dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: suppress missing XML doc warnings until Phase 5 documentation pass -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ZVec\ZVec.csproj" />
