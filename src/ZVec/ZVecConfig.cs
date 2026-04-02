@@ -71,7 +71,7 @@ public sealed class ZVecConfig : IDisposable
         if (logRaw == IntPtr.Zero)
             throw new ZVecException(ZVecErrorCode.OutOfMemory, "Failed to allocate console log config.");
         MarshalHelper.ThrowIfError(ZVecNative.zvec_config_data_set_log_config(Handle.DangerousGetHandle(), logRaw));
-        ZVecNative.zvec_config_log_destroy(logRaw);
+        // Ownership of logRaw is transferred to the config on set_log_config — do not free it here.
         return this;
     }
 
@@ -88,7 +88,7 @@ public sealed class ZVecConfig : IDisposable
         if (logRaw == IntPtr.Zero)
             throw new ZVecException(ZVecErrorCode.OutOfMemory, "Failed to allocate file log config.");
         MarshalHelper.ThrowIfError(ZVecNative.zvec_config_data_set_log_config(Handle.DangerousGetHandle(), logRaw));
-        ZVecNative.zvec_config_log_destroy(logRaw);
+        // Ownership of logRaw is transferred to the config on set_log_config — do not free it here.
         return this;
     }
 

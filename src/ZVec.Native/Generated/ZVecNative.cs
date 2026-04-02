@@ -13,6 +13,8 @@ internal static partial class ZVecNative
 {
     private const string LibraryName = "zvec";
 
+    static ZVecNative() => NativeLibraryLoader.EnsureLoaded();
+
     // ==========================================================================
     // Version
     // ==========================================================================

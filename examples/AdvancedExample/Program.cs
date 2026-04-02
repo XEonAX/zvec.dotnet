@@ -1,6 +1,6 @@
-﻿using ZVec;
+﻿using System.Diagnostics;
+using ZVec;
 using ZVec.Extensions;
-
 // ---------------------------------------------------------------------------
 // Advanced zvec.NET example.
 //
@@ -80,10 +80,7 @@ stdQuery.WithVector(queryVec)
 IReadOnlyList<Document> stdResults = collection.Query(stdQuery);
 Console.WriteLine($"\n[QUERY] Top {stdResults.Count} technology articles:");
 foreach (var d in stdResults)
-{
     Console.WriteLine($"  id={d.GetInt64("id"):D2}  cat={d.GetString("category"),-12}  score={d.Score:F4}");
-    d.Dispose();
-}
 
 // ─── GroupByVectorQuery demo ──────────────────────────────────────────────────
 // Build a group-by query: 4 groups (one per category), 2 results per group.
@@ -144,7 +141,7 @@ ZVecClient.Shutdown();
 Console.WriteLine("\nDone.");
 
 // ─── Stub reranker (passes ANN scores through unchanged) ─────────────────────
-sealed class ByScoreReranker : IRerankFunction
+internal sealed class ByScoreReranker : IRerankFunction
 {
     public ValueTask<IReadOnlyList<RankedDocument>> RerankAsync(
         string query,

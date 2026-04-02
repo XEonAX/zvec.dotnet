@@ -28,32 +28,47 @@ internal static class NativeLibraryLoader
 
     private static IntPtr Load()
     {
-        // First try the system path (installed via package manager or LD_LIBRARY_PATH)
-        if (NativeLibrary.TryLoad("zvec", typeof(NativeLibraryLoader).Assembly, null, out IntPtr handle))
-            return handle;
-
-        // Then try RID-specific folder next to the assembly
         string? assemblyDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         string rid = GetRuntimeIdentifier();
         string libName = GetLibraryFileName();
+        IntPtr handle;
 
         if (assemblyDir is not null)
         {
             // Format used by NuGet native packaging: runtimes/{rid}/native/{libname}
             string ridPath = Path.Combine(assemblyDir, "runtimes", rid, "native", libName);
             if (TryLoad(ridPath, out handle))
+            {
+                RegisterResolver(handle);
                 return handle;
+            }
 
             // Flat layout — same directory as the assembly
             string flatPath = Path.Combine(assemblyDir, libName);
             if (TryLoad(flatPath, out handle))
+            {
+                RegisterResolver(handle);
                 return handle;
+            }
+        }
+
+        // Last resort: let the OS find it on the system path
+        if (NativeLibrary.TryLoad(libName, typeof(NativeLibraryLoader).Assembly, null, out handle))
+        {
+            RegisterResolver(handle);
+            return handle;
         }
 
         throw new DllNotFoundException(
             $"Cannot find native library '{libName}'. " +
             "Build the native library with native/build.sh (Linux/macOS) or native/build.ps1 (Windows) " +
             "and place it next to the assembly or in a runtimes/{rid}/native/ folder.");
+    }
+
+    private static void RegisterResolver(IntPtr handle)
+    {
+        NativeLibrary.SetDllImportResolver(typeof(NativeLibraryLoader).Assembly, (libraryName, _, _) =>
+            libraryName == "zvec" ? handle : IntPtr.Zero);
     }
 
     private static bool TryLoad(string path, out IntPtr handle)
@@ -80,7 +95,7 @@ internal static class NativeLibraryLoader
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             return "zvec.dll";
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-            return "libzvec.dylib";
-        return "libzvec.so";
+            return "libzvec_c_api.dylib";
+        return "libzvec_c_api.so";
     }
 }
